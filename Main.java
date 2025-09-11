@@ -1,4 +1,3 @@
-import org.json.JSONObject;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -9,31 +8,30 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Scanner;
 
+import org.json.JSONObject;
+
 public class Main {
     public static void main(String[] args) {
-        Scanner scan = new Scanner(System.in);
-        System.out.println("Digite a cidade à pesquisar: ");
+        Scanner consoleRead = new Scanner(System.in);
+        System.out.print("Digite a cidade que deseja pesquisar: ");
+        String cidade = consoleRead.nextLine();
 
-        String cidade = scan.nextLine();
         try {
-            String dadosClimaticos = getDadosClimaticos(cidade);
-            imprimirDadosClimaticos(dadosClimaticos);
-
-            if (dadosClimaticos.contains("\"code\":1006")) {
-                System.out.println("Localização não encontrada");
-            }
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
+            System.out.println(retornaDadosClima(getDadosClima(cidade)));
+        } catch (Exception _) {
+            System.out.println("Não foi possível encontrar essa cidade");
         }
 
+        consoleRead.close();
     }
 
-    public static String getDadosClimaticos(String cidade) throws Exception {
-        String apiKey = Files.readString(Paths.get("apiKey.txt")).trim();
+    public static String getDadosClima(String cidade) throws Exception {
+        String apiKey = Files.readString(Paths.get("apiKey.txt"));
 
-        String formataNomeCidade = URLEncoder.encode(cidade, StandardCharsets.UTF_8);
-        String apiUrl = "http://api.weatherapi.com/v1/current.json?key=" + apiKey + "&q=" + formataNomeCidade;
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(apiUrl)).build();
+        String formataCidade = URLEncoder.encode(cidade, StandardCharsets.UTF_8);
+        String apiURL = "http://api.weatherapi.com/v1/current.json?key=" + apiKey + "&q=" + formataCidade;
+
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(apiURL)).build();
 
         HttpClient client = HttpClient.newHttpClient();
 
@@ -42,16 +40,25 @@ public class Main {
         return response.body();
     }
 
-    public static void imprimirDadosClimaticos(String dados) {
-        JSONObject dadosJson = new JSONObject(dados);
-        JSONObject metInfo = dadosJson.getJSONObject("current");
+    public static String retornaDadosClima(String dados) {
         StringBuilder stb = new StringBuilder();
+        JSONObject dadosJson = new JSONObject(dados);
+        String[] dadoStrings = new String[] {
+                "Cidade: ",
+                "Temperatura: ",
+                "Condição: "
+        };
 
-        stb.append("Cidade: " + dadosJson.getJSONObject("location").getString("name") + "\n");
-        stb.append("País: " + dadosJson.getJSONObject("location").getString("country") + "\n");
-        stb.append("Temperatura: " + dadosJson.getJSONObject("current").getDouble("temp_c") + "\n");
-        stb.append("Condição: " + dadosJson.getJSONObject("current").getJSONObject("condition").getString("text"));
-        System.out.println(stb);
+        String[] dadosJsonStrings = new String[] {
+                dadosJson.getJSONObject("location").getString("name"),
+                Double.toString(dadosJson.getJSONObject("current").getDouble("temp_c")),
+                dadosJson.getJSONObject("current").getJSONObject("condition").getString("text")
+        };
+
+        for (int i = 0; i < 3; i++) {
+            stb.append(dadoStrings[i] + dadosJsonStrings[i] + "\n");
+        }
+
+        return stb.toString();
     }
-
 }
